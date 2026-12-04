@@ -17,7 +17,7 @@ provider "aiven" {
 resource "aiven_pg" "db" {
   project      = var.aiven_project
   cloud_name   = var.cloud_name
-  plan         = free-1-1gb
+  plan         = var.pg_plan
   service_name = var.service_name
 }
 
