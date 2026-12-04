@@ -15,6 +15,19 @@ import db
 app = Flask(__name__)
 app.logger.setLevel(logging.INFO)
 
+STATUS = ["disponível", "emprestado", "manutenção"]
+
+
+def ler_formulario():
+    nome = request.form.get("nome", "").strip()
+    categoria = request.form.get("categoria", "").strip()
+    status = request.form.get("status", "disponível")
+    if not nome:
+        abort(400, "O nome é obrigatório.")
+    if status not in STATUS:
+        abort(400, "Status inválido.")
+    return nome, categoria, status
+
 
 @app.before_request
 def preparar_banco():
@@ -28,13 +41,14 @@ def index():
     return render_template("index.html", itens=db.listar())
 
 
+@app.route("/")
+def index():
+    return render_template("index.html", itens=db.listar(), status=STATUS)
+
+
 @app.route("/itens", methods=["POST"])
 def criar():
-    titulo = request.form.get("titulo", "").strip()
-    descricao = request.form.get("descricao", "").strip()
-    if not titulo:
-        abort(400, "O título é obrigatório.")
-    db.criar(titulo, descricao)
+    db.criar(*ler_formulario())
     return redirect(url_for("index"))
 
 
@@ -43,16 +57,12 @@ def editar(item_id):
     item = db.buscar(item_id)
     if item is None:
         abort(404)
-    return render_template("editar.html", item=item)
+    return render_template("editar.html", item=item, status=STATUS)
 
 
 @app.route("/itens/<int:item_id>", methods=["POST"])
 def atualizar(item_id):
-    titulo = request.form.get("titulo", "").strip()
-    descricao = request.form.get("descricao", "").strip()
-    if not titulo:
-        abort(400, "O título é obrigatório.")
-    if not db.atualizar(item_id, titulo, descricao):
+    if not db.atualizar(item_id, *ler_formulario()):
         abort(404)
     return redirect(url_for("index"))
 
