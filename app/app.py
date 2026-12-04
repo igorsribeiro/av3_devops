@@ -38,11 +38,6 @@ def preparar_banco():
 
 @app.route("/")
 def index():
-    return render_template("index.html", itens=db.listar())
-
-
-@app.route("/")
-def index():
     return render_template("index.html", itens=db.listar(), status=STATUS)
 
 
@@ -80,8 +75,9 @@ def api_itens():
         [
             {
                 "id": i["id"],
-                "titulo": i["titulo"],
-                "descricao": i["descricao"],
+                "nome": i["nome"],
+                "categoria": i["categoria"],
+                "status": i["status"],
                 "criado_em": i["criado_em"].isoformat(),
             }
             for i in db.listar()
