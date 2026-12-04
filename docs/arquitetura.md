@@ -4,40 +4,24 @@ O diagrama abaixo usa Mermaid, que o GitHub desenha automaticamente.
 
 ```mermaid
 flowchart LR
-    equipe["Equipe edita no GitHub"] --> repo
-
-    subgraph GitHub
-        repo[("Repositório")]
-        segredos[/"Secrets e Variables"/]
-        plan["Actions: fmt, validate, plan"]
-        apply["Actions: terraform apply"]
-        destroy["Actions: terraform destroy (manual)"]
-        app["Actions: testes, deploy hook e health check"]
-    end
-
-    repo -->|pull request| plan
-    repo -->|"merge na main + aprovação"| apply
-    repo -->|"push em app/"| app
-
-    segredos -.->|"tokens e state"| plan
-    segredos -.->|"tokens e state"| apply
-    segredos -.->|"tokens e state"| destroy
-    segredos -.->|"deploy hook e URL"| app
+    equipe["Equipe edita no GitHub"] --> repo[("Repositório")]
+    repo -->|pull request| plan["Actions: fmt, validate, plan"]
+    repo -->|merge na main e aprovação| apply["Actions: terraform apply"]
+    repo -->|push em app| app["Actions: testes, deploy hook e health check"]
+    manual["Manual: destroy"] --> destroy["Actions: terraform destroy"]
 
     plan -->|state| gitlab[("State remoto GitLab")]
     apply -->|state| gitlab
     destroy -->|state| gitlab
 
-    plan -->|"API da Aiven (leitura)"| pg[("PostgreSQL na Aiven")]
-    apply -->|"API da Aiven (cria)"| pg
-    destroy -->|"API da Aiven (remove)"| pg
+    plan -->|API da Aiven| pg[("PostgreSQL na Aiven")]
+    apply -->|API da Aiven| pg
+    destroy -->|API da Aiven| pg
 
-    app -->|"deploy hook"| render["Render: aplicação Flask"]
-    app -->|"GET /healthz"| render
+    app -->|deploy hook e healthz| render["Render: aplicação Flask"]
     usuario["Usuário"] --> render
     render -->|AIVEN_DB_URL| pg
 ```
-
 ## Caminho dos segredos
 
 | Segredo | Onde fica | Quem usa |
