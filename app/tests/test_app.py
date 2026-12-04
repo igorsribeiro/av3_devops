@@ -21,7 +21,7 @@ def client():
     db.ensure_schema()
     with db.get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("TRUNCATE itens RESTART IDENTITY;")
+            cur.execute("TRUNCATE equipamentos RESTART IDENTITY;")
     app_module.app.config["TESTING"] = True
     return app_module.app.test_client()
 
@@ -34,21 +34,29 @@ def test_healthz_ok(client):
 
 def test_crud_completo(client):
     # criar
-    resp = client.post("/itens", data={"titulo": "Primeiro", "descricao": "teste"})
+    resp = client.post(
+        "/itens",
+        data={"nome": "Notebook", "categoria": "informática", "status": "disponível"},
+    )
     assert resp.status_code == 302
 
     # listar
     dados = client.get("/api/itens").get_json()
     assert len(dados) == 1
-    assert dados[0]["titulo"] == "Primeiro"
+    assert dados[0]["nome"] == "Notebook"
     item_id = dados[0]["id"]
     assert client.get("/").status_code == 200
     assert client.get(f"/itens/{item_id}/editar").status_code == 200
 
     # editar
-    resp = client.post(f"/itens/{item_id}", data={"titulo": "Alterado", "descricao": "ok"})
+    resp = client.post(
+        f"/itens/{item_id}",
+        data={"nome": "Notebook 2", "categoria": "informática", "status": "emprestado"},
+    )
     assert resp.status_code == 302
-    assert client.get("/api/itens").get_json()[0]["titulo"] == "Alterado"
+    editado = client.get("/api/itens").get_json()[0]
+    assert editado["nome"] == "Notebook 2"
+    assert editado["status"] == "emprestado"
 
     # excluir
     resp = client.post(f"/itens/{item_id}/excluir")
@@ -56,8 +64,13 @@ def test_crud_completo(client):
     assert client.get("/api/itens").get_json() == []
 
 
-def test_titulo_obrigatorio(client):
-    resp = client.post("/itens", data={"titulo": "   "})
+def test_nome_obrigatorio(client):
+    resp = client.post("/itens", data={"nome": "   "})
+    assert resp.status_code == 400
+
+
+def test_status_invalido(client):
+    resp = client.post("/itens", data={"nome": "X", "status": "inexistente"})
     assert resp.status_code == 400
 
 
